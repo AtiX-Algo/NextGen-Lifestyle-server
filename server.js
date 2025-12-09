@@ -1,0 +1,27 @@
+require('dotenv').config();
+const express = require('express');
+const mongoose = require('mongoose');
+const cors = require('cors');
+
+const app = express();
+
+// Middleware
+app.use(express.json());
+app.use(cors());
+
+// Build MongoDB URI using .env values
+const MONGO_URI = `mongodb+srv://${process.env.DB_USERNAME}:${process.env.DB_PASSWORD}@${process.env.DB_CLUSTER}.mongodb.net/${process.env.DB_NAME}?retryWrites=true&w=majority`;
+
+// Database Connection
+mongoose.connect(MONGO_URI)
+  .then(() => console.log(' MongoDB Connected'))
+  .catch((err) => console.error(' MongoDB Connection Error:', err));
+
+// Health Route
+app.get('/api/health', (req, res) => {
+  res.json({ message: 'Backend is connected to Frontend!' });
+});
+
+// Start Server
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
