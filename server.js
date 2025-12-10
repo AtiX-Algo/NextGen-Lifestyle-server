@@ -3,6 +3,8 @@ const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 
+const authRoutes = require('./routes/authRoutes'); 
+
 const app = express();
 
 // Middleware
@@ -16,6 +18,21 @@ const MONGO_URI = `mongodb+srv://${process.env.DB_USERNAME}:${process.env.DB_PAS
 mongoose.connect(MONGO_URI)
   .then(() => console.log(' MongoDB Connected'))
   .catch((err) => console.error(' MongoDB Connection Error:', err));
+
+
+
+
+
+// Routes
+app.use('/api/auth', authRoutes); //
+
+
+
+
+
+
+
+
 
 // Health Route
 app.get('/api/health', (req, res) => {
