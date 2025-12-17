@@ -3,7 +3,8 @@ const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 
-const authRoutes = require('./routes/authRoutes'); 
+const authRoutes = require('./routes/authRoutes');
+const couponRoutes = require('./routes/couponRoutes'); 
 
 const app = express();
 
@@ -25,6 +26,7 @@ mongoose.connect(MONGO_URI)
 
 // Routes
 app.use('/api/auth', authRoutes); //
+app.use('/api/coupons', couponRoutes);
 
 
 

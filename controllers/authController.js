@@ -9,29 +9,29 @@ const sendEmail = require('../utils/sendEmail');
 // @access  Public
 const registerUser = async (req, res) => {
     try {
-        // 1. Get data from the request body
+        //  Get data from the request body
         const { name, email, password } = req.body;
 
-        // 2. basic validation
+        //  basic validation
         if (!name || !email || !password) {
             return res.status(400).json({ message: 'Please include all fields' });
         }
 
-        // 3. Check if user already exists
+        //  Check if user already exists
         const userExists = await User.findOne({ email });
         if (userExists) {
             return res.status(400).json({ message: 'User already exists' });
         }
 
-        // 4. Hash (encrypt) the password
+        //  Hash (encrypt) the password
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt);
 
-        // 5. Generate 6-digit OTP
+        //  Generate 6-digit OTP
         const otp = Math.floor(100000 + Math.random() * 900000).toString();
         const otpExpires = Date.now() + 10 * 60 * 1000; // 10 minutes
 
-        // 6. Create User (Save OTP)
+        //  Create User (Save OTP)
         const user = await User.create({
             name,
             email,
@@ -78,12 +78,12 @@ const loginUser = async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        // 1. Validate request
+        //  Validate request
         if (!email || !password) {
             return res.status(400).json({ message: 'Please provide email and password' });
         }
 
-        // 2. Check for user email
+        //  Check for user email
         // We strictly use .select('+password') because we hid it in the model
         const user = await User.findOne({ email }).select('+password');
 
@@ -91,14 +91,14 @@ const loginUser = async (req, res) => {
             return res.status(400).json({ message: 'Invalid credentials' }); // Generic message for security
         }
 
-        // 3. Check if password matches
+        //  Check if password matches
         const isMatch = await bcrypt.compare(password, user.password);
 
         if (!isMatch) {
             return res.status(400).json({ message: 'Invalid credentials' });
         }
 
-        // 4. Success - Send back user info and token
+        //  Success - Send back user info and token
         res.status(200).json({
             _id: user.id,
             name: user.name,
