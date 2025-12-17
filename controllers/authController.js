@@ -120,41 +120,41 @@ const loginUser = async (req, res) => {
 // @route   POST /api/auth/verify
 // @access  Public
 const verifyEmail = async (req, res) => {
-  try {
-    const { email, otp } = req.body;
+    try {
+        const { email, otp } = req.body;
 
-    const user = await User.findOne({ email });
+        const user = await User.findOne({ email });
 
-    if (!user) {
-      return res.status(400).json({ message: 'User not found' });
+        if (!user) {
+            return res.status(400).json({ message: 'User not found' });
+        }
+
+        // Check if OTP matches and hasn't expired
+        if (user.otp === otp && user.otpExpires > Date.now()) {
+
+            // Success! Verify user and clear OTP
+            user.isVerified = true;
+            user.otp = undefined;
+            user.otpExpires = undefined;
+            await user.save();
+
+            res.status(200).json({
+                _id: user.id,
+                name: user.name,
+                email: user.email,
+                role: user.role,
+                token: generateToken(user._id), // Login the user immediately
+                message: 'Email verified successfully!'
+            });
+
+        } else {
+            res.status(400).json({ message: 'Invalid or expired OTP' });
+        }
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Server Error' });
     }
-
-    // Check if OTP matches and hasn't expired
-    if (user.otp === otp && user.otpExpires > Date.now()) {
-      
-      // Success! Verify user and clear OTP
-      user.isVerified = true;
-      user.otp = undefined;
-      user.otpExpires = undefined;
-      await user.save();
-
-      res.status(200).json({
-        _id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        token: generateToken(user._id), // Login the user immediately
-        message: 'Email verified successfully!'
-      });
-
-    } else {
-      res.status(400).json({ message: 'Invalid or expired OTP' });
-    }
-
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Server Error' });
-  }
 };
 
 
@@ -204,33 +204,33 @@ const forgotPassword = async (req, res) => {
 // @route   POST /api/auth/reset-password
 // @access  Public
 const resetPassword = async (req, res) => {
-  try {
-    const { email, otp, newPassword } = req.body;
-    const user = await User.findOne({ email });
+    try {
+        const { email, otp, newPassword } = req.body;
+        const user = await User.findOne({ email });
 
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        // Validate OTP
+        if (user.otp !== otp || user.otpExpires < Date.now()) {
+            return res.status(400).json({ message: 'Invalid or expired OTP' });
+        }
+
+        // Hash New Password
+        const salt = await bcrypt.genSalt(10);
+        user.password = await bcrypt.hash(newPassword, salt);
+
+        // Clear OTP
+        user.otp = undefined;
+        user.otpExpires = undefined;
+        await user.save();
+
+        res.status(200).json({ message: 'Password updated! Please login.' });
+
+    } catch (error) {
+        res.status(500).json({ message: 'Server Error' });
     }
-
-    // Validate OTP
-    if (user.otp !== otp || user.otpExpires < Date.now()) {
-      return res.status(400).json({ message: 'Invalid or expired OTP' });
-    }
-
-    // Hash New Password
-    const salt = await bcrypt.genSalt(10);
-    user.password = await bcrypt.hash(newPassword, salt);
-
-    // Clear OTP
-    user.otp = undefined;
-    user.otpExpires = undefined;
-    await user.save();
-
-    res.status(200).json({ message: 'Password updated! Please login.' });
-
-  } catch (error) {
-    res.status(500).json({ message: 'Server Error' });
-  }
 };
 
 
@@ -248,6 +248,6 @@ module.exports = {
     registerUser,
     loginUser,
     verifyEmail,
-    forgotPassword, 
-  resetPassword,
+    forgotPassword,
+    resetPassword,
 };
